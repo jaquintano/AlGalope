@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="fr" translate="no">
+<head>
+<meta charset="utf-8">
+<meta name="google" content="notranslate">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Au galop – Accès privé</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1226">
+<link rel="icon" href="icons/caballito-192.png">
+<style>
+@font-face{font-family:Bricolage;font-weight:400;font-display:swap;src:url(fonts/bricolage-latin-400.woff2) format("woff2")}
+@font-face{font-family:Bricolage;font-weight:800;font-display:swap;src:url(fonts/bricolage-latin-800.woff2) format("woff2")}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{background:#1b1226;-webkit-text-size-adjust:100%}
+body{margin:0;color:#fff1e3;color-scheme:dark;font:18px/1.45 Bricolage,system-ui,sans-serif}
+main{max-width:460px;min-height:100dvh;margin:0 auto;padding:calc(12px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+button,input{font:inherit;color:inherit}
+button{border:0;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #9fd3ff;outline-offset:3px}
+.idiomas{align-self:flex-end;display:flex;gap:2px;padding:3px;border-radius:14px;background:#30213f}
+.idiomas button{min-height:44px;padding:0 14px;border-radius:11px;background:none;font-size:16px}
+.idiomas [aria-checked=true]{background:#fff1e3;color:#1b1226}
+.logo{width:76px;height:76px;border-radius:18px;margin-top:auto;padding-top:0}
+h1{font-size:clamp(46px,15vw,68px);font-weight:800;line-height:.9;letter-spacing:-.03em;margin:22px 0 20px}
+p{margin:0 0 12px;text-wrap:pretty}
+.suave{color:#d8c3d6;font-size:16px}
+form{margin:16px 0 auto}
+label{display:block;font-weight:800;margin-bottom:8px}
+.campo{display:flex;border:2px solid #8a74a0;border-radius:14px;background:#30213f}
+.campo:focus-within{border-color:#fff1e3}
+input{flex:1;min-height:56px;padding:0 14px;border:0;background:none;outline:none}
+.campo button{background:none;padding:0 16px;color:#d8c3d6;font-size:16px;border-radius:12px}
+.grande{width:100%;min-height:62px;margin-top:12px;border-radius:14px;background:#ff8a5c;color:#1b1226;font-size:21px;font-weight:800}
+.grande:disabled{opacity:.65;cursor:default}
+#aviso{min-height:1.5em;margin:12px 0 0;color:#ff9aa8}
+.version{margin:20px 0 0;font-size:14px;color:#d8c3d6}
+</style>
+</head>
+<body>
+<main>
+  <div class="idiomas" role="radiogroup" id="idiomas"><button type="button" role="radio" data-l="fr" lang="fr">Français</button><button type="button" role="radio" data-l="es" lang="es">Español</button></div>
+  <img class="logo" src="icons/caballito-192.png" alt="">
+  <h1 data-t="titulo">Au galop</h1>
+  <p data-t="para">J’ai créé cette application pour ma nièce Marieta.</p>
+  <p data-t="permiso">Elle ne peut être utilisée qu’avec autorisation.</p>
+  <p class="suave" data-t="fines">Usage privé, sans aucun but commercial.</p>
+  <form id="acceso">
+    <label for="clave" data-t="clave">Mot de passe</label>
+    <div class="campo"><input id="clave" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required aria-describedby="aviso"><button type="button" id="ver" aria-pressed="false" aria-controls="clave"></button></div>
+    <button class="grande" id="entrar"></button>
+    <p id="aviso" role="alert"></p>
+  </form>
+  <p class="version">Version 2.1.1</p>
+</main>
+<script>
+{
+const $ = id => document.getElementById(id);
+const SAL = '51e5353910c0d31e850e3a3afd24e4c6', VUELTAS = 1000000, PROGRESO = 'al-galope-v1';
+const TEXTOS = {
+  fr: { titulo: 'Au galop', para: 'J’ai créé cette application pour ma nièce Marieta.', permiso: 'Elle ne peut être utilisée qu’avec autorisation.', fines: 'Usage privé, sans aucun but commercial.', clave: 'Mot de passe', ver: 'Voir', ocultar: 'Cacher', entrar: 'Entrer', espera: 'Vérification…', mal: 'Ce mot de passe n’est pas le bon.', red: 'Pas de connexion. Réessaie dans un moment.', navegador: 'Ce navigateur ne peut pas ouvrir l’application. Essaie sans navigation privée, dans Chrome ou Safari.', idioma: 'Langue', pagina: 'Au galop – Accès privé' },
+  es: { titulo: 'Al galope', para: 'He creado esta aplicación para mi sobrina Marieta.', permiso: 'Solo se puede usar con autorización.', fines: 'Uso privado, sin fines comerciales.', clave: 'Contraseña', ver: 'Ver', ocultar: 'Ocultar', entrar: 'Entrar', espera: 'Comprobando…', mal: 'Esa contraseña no es correcta.', red: 'No hay conexión. Prueba de nuevo en un momento.', navegador: 'Este navegador no puede abrir la aplicación. Prueba sin navegación privada, en Chrome o Safari.', idioma: 'Idioma', pagina: 'Al galope – Acceso privado' }
+};
+const lee = () => { try { return JSON.parse(localStorage.getItem(PROGRESO)) || {}; } catch { return {}; } };
+let idioma = lee().idioma === 'es' ? 'es' : 'fr', ocupado = false, aviso = '';
+const pinta = () => {
+  const t = TEXTOS[idioma];
+  document.documentElement.lang = idioma; document.title = t.pagina;
+  document.querySelectorAll('[data-t]').forEach(e => { e.textContent = t[e.dataset.t]; });
+  $('idiomas').setAttribute('aria-label', t.idioma);
+  document.querySelectorAll('[data-l]').forEach(b => b.setAttribute('aria-checked', b.dataset.l === idioma));
+  const visible = $('clave').type === 'text';
+  $('ver').textContent = visible ? t.ocultar : t.ver; $('ver').setAttribute('aria-pressed', visible);
+  $('entrar').textContent = ocupado ? t.espera : t.entrar; $('entrar').disabled = ocupado;
+  $('aviso').textContent = aviso && t[aviso];
+};
+$('idiomas').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  idioma = b.dataset.l;
+  try { localStorage.setItem(PROGRESO, JSON.stringify({ ...lee(), idioma })); } catch {}   // la app lo respeta al entrar
+  pinta();
+};
+$('ver').onclick = () => { $('clave').type = $('clave').type === 'text' ? 'password' : 'text'; pinta(); };
+pinta();
+
+const sw = navigator.serviceWorker, posible = sw && window.crypto?.subtle;
+const listo = posible ? sw.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+  const adelanta = () => reg.waiting?.postMessage('activa');      // aquí no hay partida que cortar
+  adelanta(); reg.addEventListener('updatefound', () => reg.installing?.addEventListener('statechange', adelanta));
+  return sw.ready;
+}) : Promise.reject();
+listo.catch(() => { if (!posible) { aviso = 'navegador'; pinta(); } });
+
+$('acceso').onsubmit = async e => {
+  e.preventDefault();
+  if (ocupado) return;
+  ocupado = true; aviso = ''; pinta();
+  try {
+    const reg = await listo;
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode($('clave').value.trim().normalize('NFC')), 'PBKDF2', false, ['deriveBits']);
+    const llave = await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: new TextEncoder().encode(SAL), iterations: VUELTAS }, base, 256);
+    const r = await new Promise((bien, mal) => {
+      const c = new MessageChannel(); c.port1.onmessage = m => bien(m.data); setTimeout(mal, 30000);
+      reg.active.postMessage({ llave }, [c.port2]);
+    });
+    if (r === 'bien') return location.reload();
+    aviso = r;
+  } catch { aviso = !posible ? 'navegador' : navigator.onLine ? 'navegador' : 'red'; }
+  ocupado = false; pinta(); $('clave').focus();
+};
+}
+</script>
+</body>
+</html>
